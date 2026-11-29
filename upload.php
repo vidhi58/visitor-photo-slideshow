@@ -4,7 +4,15 @@ $maxBytes  = 5 * 1024 * 1024;   // 5 MB per photo
 $maxFiles  = 5;                 // photos per upload
 $allowed   = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 $uploadDir = __DIR__ . '/uploads/';
-$dataFile  = __DIR__ . '/data/visitors.json';
+$dataDir   = __DIR__ . '/data/';
+$dataFile  = $dataDir . 'visitors.json';
+
+if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
+    fail('Could not prepare the photo upload directory.');
+}
+if (!is_dir($dataDir) && !mkdir($dataDir, 0775, true) && !is_dir($dataDir)) {
+    fail('Could not prepare the visitor data directory.');
+}
 
 function fail($message) {
     http_response_code(400);
@@ -19,7 +27,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $name = trim($_POST['name'] ?? '');
-if ($name === '' || mb_strlen($name) > 50) {
+$nameLength = function_exists('mb_strlen') ? mb_strlen($name) : strlen($name);
+if ($name === '' || $nameLength > 50) {
     fail('Please enter a name (maximum 50 characters).');
 }
 
@@ -88,6 +97,9 @@ foreach ($checked as $item) {
 
 // ---------- 5. Record them in visitors.json (locked, so two uploads don't clash) ----------
 $fp = fopen($dataFile, 'c+');
+if ($fp === false) {
+    fail('Could not open the visitor data file.');
+}
 flock($fp, LOCK_EX);
 
 $json = stream_get_contents($fp);
