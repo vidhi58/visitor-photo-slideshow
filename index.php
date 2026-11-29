@@ -18,6 +18,7 @@
     <label>I agree that my photos will be shown publicly on the display screen.</label><br><br>
 
     <button type="submit">Upload</button>
+    <p><a href="myphotos.php">View or delete my photos</a></p>
   </form>
 </body>
 </html>
