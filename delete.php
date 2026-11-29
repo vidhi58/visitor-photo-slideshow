@@ -1,9 +1,16 @@
 <?php
+require __DIR__ . '/layout.php';
+
 $dataFile = __DIR__ . '/data/visitors.json';
 
+function stop($code, $heading, $message) {
+    http_response_code($code);
+    render_page('Delete problem', $heading, $message, 'error', [['myphotos.php', 'Back to my photos']]);
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    exit('Use the delete button on the My Photos page.');
+    stop(405, 'Use the delete button', 'Please delete photos from the My Photos page.');
 }
 
 $visitorId = $_COOKIE['visitor_id'] ?? '';
@@ -12,8 +19,7 @@ $file      = $_POST['file'] ?? '';
 // Only accept the exact file-name format we create in upload.php
 if (!preg_match('/^[a-f0-9]{32}$/', $visitorId) ||
     !preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $file)) {
-    http_response_code(400);
-    exit('Invalid request.');
+    stop(400, 'Invalid request', 'This delete request is not valid.');
 }
 
 $fp = fopen($dataFile, 'c+');
@@ -42,8 +48,7 @@ flock($fp, LOCK_UN);
 fclose($fp);
 
 if (!$deleted) {
-    http_response_code(404);
-    exit('Photo not found.');
+    stop(404, 'Photo not found', 'That photo does not exist, or it does not belong to you.');
 }
 header('Location: myphotos.php');
 exit;

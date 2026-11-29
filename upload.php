@@ -1,23 +1,17 @@
 <?php
+require __DIR__ . '/layout.php';
+
 // ---------- Settings ----------
 $maxBytes  = 5 * 1024 * 1024;   // 5 MB per photo
 $maxFiles  = 5;                 // photos per upload
 $allowed   = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 $uploadDir = __DIR__ . '/uploads/';
-$dataDir   = __DIR__ . '/data/';
-$dataFile  = $dataDir . 'visitors.json';
-
-if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
-    fail('Could not prepare the photo upload directory.');
-}
-if (!is_dir($dataDir) && !mkdir($dataDir, 0775, true) && !is_dir($dataDir)) {
-    fail('Could not prepare the visitor data directory.');
-}
+$dataFile  = __DIR__ . '/data/visitors.json';
 
 function fail($message) {
     http_response_code(400);
-    echo "<p>Error: " . htmlspecialchars($message) . "</p>";
-    echo "<p><a href='index.php'>Go back</a></p>";
+    render_page('Upload problem', 'Something went wrong', $message, 'error',
+        [['index.php', 'Go back and try again']]);
     exit;
 }
 
@@ -27,8 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $name = trim($_POST['name'] ?? '');
-$nameLength = function_exists('mb_strlen') ? mb_strlen($name) : strlen($name);
-if ($name === '' || $nameLength > 50) {
+if ($name === '' || mb_strlen($name) > 50) {
     fail('Please enter a name (maximum 50 characters).');
 }
 
@@ -97,9 +90,6 @@ foreach ($checked as $item) {
 
 // ---------- 5. Record them in visitors.json (locked, so two uploads don't clash) ----------
 $fp = fopen($dataFile, 'c+');
-if ($fp === false) {
-    fail('Could not open the visitor data file.');
-}
 flock($fp, LOCK_EX);
 
 $json = stream_get_contents($fp);
@@ -123,6 +113,9 @@ fflush($fp);
 flock($fp, LOCK_UN);
 fclose($fp);
 
-echo "<h1>Thank you, " . htmlspecialchars($name) . "!</h1>";
-echo "<p>Your " . count($saved) . " photo(s) were uploaded.</p>";
-echo "<p><a href='index.php'>Upload more</a></p>";
+// ---------- 6. Thank-you page ----------
+$n = count($saved);
+render_page('Thank you', 'Thank you, ' . $name . '!',
+    "Your $n photo" . ($n === 1 ? ' is' : 's are') . ' on its way to the big screen. It should appear within a few seconds.',
+    'success',
+    [['index.php', 'Upload more photos'], ['myphotos.php', 'View or delete my photos'], ['slideshow.php', 'Open the slideshow']]);
